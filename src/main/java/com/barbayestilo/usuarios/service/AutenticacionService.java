@@ -17,7 +17,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -52,7 +51,11 @@ public class AutenticacionService {
         this.transaccionNueva.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    @Transactional
+    // Sin @Transactional a propósito: registrarCliente hace un único INSERT (ya atómico por sí
+    // solo, vía el repositorio) y registrarPropietarioBootstrap maneja su propia transacción
+    // (REQUIRES_NEW). Si este método tuviera además su propia transacción, ya estaría reteniendo
+    // una conexión del pool antes de entrar al REQUIRES_NEW, que pide una segunda — con varios
+    // registros @adminbarbayestilo.com a la vez eso puede agotar el pool completo (DoS).
     public RespuestaAutenticacion registrar(SolicitudRegistro request) {
         String correo = request.correo().trim().toLowerCase();
 
