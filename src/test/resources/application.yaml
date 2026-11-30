@@ -1,0 +1,2 @@
+jwt:
+  secret: secreto-de-pruebas-solo-para-tests-nunca-usar-en-produccion-1234

@@ -35,7 +35,7 @@ spring:
             enable: true
 
 jwt:
-  secret: ${JWT_SECRET:cambiar-este-secreto-en-produccion-por-uno-largo-y-aleatorio}
+  secret: ${JWT_SECRET}
   expiration-ms: 86400000
 
 app:

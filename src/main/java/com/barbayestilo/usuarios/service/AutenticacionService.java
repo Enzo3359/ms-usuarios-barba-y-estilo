@@ -6,11 +6,9 @@ import com.barbayestilo.usuarios.dto.SolicitudRegistro;
 import com.barbayestilo.usuarios.exception.CorreoInvalidoException;
 import com.barbayestilo.usuarios.exception.CorreoYaRegistradoException;
 import com.barbayestilo.usuarios.exception.CredencialesInvalidasException;
-import com.barbayestilo.usuarios.model.Barbero;
 import com.barbayestilo.usuarios.model.Propietario;
 import com.barbayestilo.usuarios.model.Rol;
 import com.barbayestilo.usuarios.model.Usuario;
-import com.barbayestilo.usuarios.repository.BarberoRepository;
 import com.barbayestilo.usuarios.repository.PropietarioRepository;
 import com.barbayestilo.usuarios.repository.UsuarioRepository;
 import com.barbayestilo.usuarios.security.JwtService;
@@ -23,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AutenticacionService {
 
     private final UsuarioRepository usuarioRepository;
-    private final BarberoRepository barberoRepository;
     private final PropietarioRepository propietarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -31,14 +28,12 @@ public class AutenticacionService {
 
     public AutenticacionService(
             UsuarioRepository usuarioRepository,
-            BarberoRepository barberoRepository,
             PropietarioRepository propietarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             LimitadorIntentosLogin limitadorIntentosLogin
     ) {
         this.usuarioRepository = usuarioRepository;
-        this.barberoRepository = barberoRepository;
         this.propietarioRepository = propietarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -83,27 +78,18 @@ public class AutenticacionService {
 
         if (usuario == null || !passwordEncoder.matches(request.contrasena(), usuario.getContrasenaHash())) {
             limitadorIntentosLogin.registrarFallo(correo);
-            throw new CredencialesInvalidasException(
-                    usuario == null ? "No existe una cuenta con ese correo." : "Contraseña incorrecta."
-            );
+            // Mensaje genérico a propósito: decir "no existe esa cuenta" permitiría a cualquiera
+            // comprobar, correo por correo, quién está registrado en el sistema.
+            throw new CredencialesInvalidasException("Correo o contraseña incorrectos.");
         }
 
         limitadorIntentosLogin.registrarExito(correo);
         return construirRespuesta(usuario);
     }
 
+    // El autoregistro solo puede terminar en CLIENTE o, una vez, en PROPIETARIO (ver determinarRol).
+    // La ficha de BARBERO se crea aparte, en UsuarioService.crearBarbero().
     private void crearFichaDeRolSiCorresponde(Usuario usuario) {
-        if (usuario.getRol() == Rol.BARBERO && barberoRepository.findByUsuario_CorreoIgnoreCase(usuario.getCorreo()).isEmpty()) {
-            Barbero barbero = Barbero.builder()
-                    .usuario(usuario)
-                    .telefono("")
-                    .especialidad("Por definir")
-                    .descripcion("")
-                    .notificaciones(true)
-                    .build();
-            barberoRepository.save(barbero);
-        }
-
         if (usuario.getRol() == Rol.PROPIETARIO && propietarioRepository.findByUsuario_CorreoIgnoreCase(usuario.getCorreo()).isEmpty()) {
             Propietario propietario = Propietario.builder()
                     .usuario(usuario)
@@ -114,9 +100,15 @@ public class AutenticacionService {
         }
     }
 
+    // El autoregistro NUNCA otorga BARBERO: cualquiera podría escribir el correo que quisiera
+    // y pedir ese rol (escalación de privilegios). Las cuentas de barbero las crea la propietaria
+    // ya autenticada, vía UsuarioService.crearBarbero(). PROPIETARIO solo se otorga una vez, al
+    // arrancar el sistema por primera vez (todavía no existe ninguna) — después de eso, ni
+    // siquiera un correo @adminbarbayestilo.com alcanza para volver a obtenerlo por esta vía.
     private Rol determinarRol(String correo) {
-        if (correo.endsWith("@adminbarbayestilo.com")) return Rol.PROPIETARIO;
-        if (correo.endsWith("@barbayestilo.com")) return Rol.BARBERO;
+        if (correo.endsWith("@adminbarbayestilo.com") && propietarioRepository.count() == 0) {
+            return Rol.PROPIETARIO;
+        }
         return Rol.CLIENTE;
     }
 
