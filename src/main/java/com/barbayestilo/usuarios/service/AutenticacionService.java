@@ -15,29 +15,41 @@ import com.barbayestilo.usuarios.security.JwtService;
 import com.barbayestilo.usuarios.security.LimitadorIntentosLogin;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class AutenticacionService {
+
+    // Protege el bootstrap de la propietaria (ver registrarPropietarioBootstrap): sin esto, dos
+    // registros simultáneos con el mismo correo @adminbarbayestilo.com podrían leer "todavía no
+    // existe ninguna" al mismo tiempo y terminar creando dos propietarias.
+    private static final Object LOCK_BOOTSTRAP_PROPIETARIO = new Object();
 
     private final UsuarioRepository usuarioRepository;
     private final PropietarioRepository propietarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LimitadorIntentosLogin limitadorIntentosLogin;
+    private final TransactionTemplate transaccionNueva;
 
     public AutenticacionService(
             UsuarioRepository usuarioRepository,
             PropietarioRepository propietarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            LimitadorIntentosLogin limitadorIntentosLogin
+            LimitadorIntentosLogin limitadorIntentosLogin,
+            PlatformTransactionManager transactionManager
     ) {
         this.usuarioRepository = usuarioRepository;
         this.propietarioRepository = propietarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.limitadorIntentosLogin = limitadorIntentosLogin;
+        this.transaccionNueva = new TransactionTemplate(transactionManager);
+        this.transaccionNueva.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Transactional
@@ -52,19 +64,56 @@ public class AutenticacionService {
             throw new CorreoYaRegistradoException(correo);
         }
 
-        Rol rol = determinarRol(correo);
+        Usuario usuario = correo.endsWith("@adminbarbayestilo.com")
+                ? registrarPropietarioBootstrap(request, correo)
+                : registrarCliente(request, correo);
 
+        return construirRespuesta(usuario);
+    }
+
+    // @barbayestilo.com queda reservado para el equipo: si cualquiera pudiera autoregistrarse ahí
+    // como CLIENTE, podría "ocupar" por adelantado el correo de un futuro barbero y bloquear
+    // después a la propietaria cuando intente crear esa cuenta de verdad (ver UsuarioService.crearBarbero).
+    private Usuario registrarCliente(SolicitudRegistro request, String correo) {
+        if (correo.endsWith("@barbayestilo.com")) {
+            throw new CorreoInvalidoException("El correo @barbayestilo.com está reservado para el equipo de barberos.");
+        }
+        return guardarUsuario(request, correo, Rol.CLIENTE);
+    }
+
+    // Solo la primera vez (todavía no existe ninguna propietaria) un correo @adminbarbayestilo.com
+    // puede autoregistrarse como PROPIETARIO. El chequeo y el alta van en su propia transacción
+    // (REQUIRES_NEW) dentro de un lock, para que confirmen en la base antes de soltar el lock:
+    // así dos registros a la vez no pueden leer ambos "todavía no hay propietaria".
+    private Usuario registrarPropietarioBootstrap(SolicitudRegistro request, String correo) {
+        synchronized (LOCK_BOOTSTRAP_PROPIETARIO) {
+            return transaccionNueva.execute(status -> {
+                if (propietarioRepository.count() > 0) {
+                    throw new CorreoInvalidoException("El correo @adminbarbayestilo.com está reservado para el equipo y ya fue usado.");
+                }
+
+                Usuario usuario = guardarUsuario(request, correo, Rol.PROPIETARIO);
+
+                Propietario propietario = Propietario.builder()
+                        .usuario(usuario)
+                        .telefono("")
+                        .notificaciones(true)
+                        .build();
+                propietarioRepository.save(propietario);
+
+                return usuario;
+            });
+        }
+    }
+
+    private Usuario guardarUsuario(SolicitudRegistro request, String correo, Rol rol) {
         Usuario usuario = Usuario.builder()
                 .nombre(request.nombre())
                 .correo(correo)
                 .contrasenaHash(passwordEncoder.encode(request.contrasena()))
                 .rol(rol)
                 .build();
-        usuario = usuarioRepository.save(usuario);
-
-        crearFichaDeRolSiCorresponde(usuario);
-
-        return construirRespuesta(usuario);
+        return usuarioRepository.save(usuario);
     }
 
     public RespuestaAutenticacion iniciarSesion(SolicitudInicioSesion request) {
@@ -85,31 +134,6 @@ public class AutenticacionService {
 
         limitadorIntentosLogin.registrarExito(correo);
         return construirRespuesta(usuario);
-    }
-
-    // El autoregistro solo puede terminar en CLIENTE o, una vez, en PROPIETARIO (ver determinarRol).
-    // La ficha de BARBERO se crea aparte, en UsuarioService.crearBarbero().
-    private void crearFichaDeRolSiCorresponde(Usuario usuario) {
-        if (usuario.getRol() == Rol.PROPIETARIO && propietarioRepository.findByUsuario_CorreoIgnoreCase(usuario.getCorreo()).isEmpty()) {
-            Propietario propietario = Propietario.builder()
-                    .usuario(usuario)
-                    .telefono("")
-                    .notificaciones(true)
-                    .build();
-            propietarioRepository.save(propietario);
-        }
-    }
-
-    // El autoregistro NUNCA otorga BARBERO: cualquiera podría escribir el correo que quisiera
-    // y pedir ese rol (escalación de privilegios). Las cuentas de barbero las crea la propietaria
-    // ya autenticada, vía UsuarioService.crearBarbero(). PROPIETARIO solo se otorga una vez, al
-    // arrancar el sistema por primera vez (todavía no existe ninguna) — después de eso, ni
-    // siquiera un correo @adminbarbayestilo.com alcanza para volver a obtenerlo por esta vía.
-    private Rol determinarRol(String correo) {
-        if (correo.endsWith("@adminbarbayestilo.com") && propietarioRepository.count() == 0) {
-            return Rol.PROPIETARIO;
-        }
-        return Rol.CLIENTE;
     }
 
     private RespuestaAutenticacion construirRespuesta(Usuario usuario) {
