@@ -119,23 +119,23 @@ public class AutenticacionService {
         return usuarioRepository.save(usuario);
     }
 
-    public RespuestaAutenticacion iniciarSesion(SolicitudInicioSesion request) {
+    public RespuestaAutenticacion iniciarSesion(SolicitudInicioSesion request, String ip) {
         String correo = request.correo().trim().toLowerCase();
 
-        if (limitadorIntentosLogin.estaBloqueado(correo)) {
+        if (limitadorIntentosLogin.estaBloqueado(correo, ip)) {
             throw new CredencialesInvalidasException("Demasiados intentos fallidos. Intenta de nuevo en unos minutos.");
         }
 
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo).orElse(null);
 
         if (usuario == null || !passwordEncoder.matches(request.contrasena(), usuario.getContrasenaHash())) {
-            limitadorIntentosLogin.registrarFallo(correo);
+            limitadorIntentosLogin.registrarFallo(correo, ip);
             // Mensaje genérico a propósito: decir "no existe esa cuenta" permitiría a cualquiera
             // comprobar, correo por correo, quién está registrado en el sistema.
             throw new CredencialesInvalidasException("Correo o contraseña incorrectos.");
         }
 
-        limitadorIntentosLogin.registrarExito(correo);
+        limitadorIntentosLogin.registrarExito(correo, ip);
         return construirRespuesta(usuario);
     }
 

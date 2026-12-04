@@ -4,7 +4,9 @@ import com.barbayestilo.usuarios.dto.RespuestaAutenticacion;
 import com.barbayestilo.usuarios.dto.SolicitudInicioSesion;
 import com.barbayestilo.usuarios.dto.SolicitudRegistro;
 import com.barbayestilo.usuarios.service.AutenticacionService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,13 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/autenticacion")
+@RequiredArgsConstructor
 public class AutenticacionController {
 
     private final AutenticacionService autenticacionService;
-
-    public AutenticacionController(AutenticacionService autenticacionService) {
-        this.autenticacionService = autenticacionService;
-    }
 
     @PostMapping("/registro")
     public ResponseEntity<RespuestaAutenticacion> registrar(@Valid @RequestBody SolicitudRegistro request) {
@@ -28,7 +27,7 @@ public class AutenticacionController {
     }
 
     @PostMapping("/iniciar-sesion")
-    public ResponseEntity<RespuestaAutenticacion> iniciarSesion(@Valid @RequestBody SolicitudInicioSesion request) {
-        return ResponseEntity.ok(autenticacionService.iniciarSesion(request));
+    public ResponseEntity<RespuestaAutenticacion> iniciarSesion(@Valid @RequestBody SolicitudInicioSesion request, HttpServletRequest http) {
+        return ResponseEntity.ok(autenticacionService.iniciarSesion(request, http.getRemoteAddr()));
     }
 }
