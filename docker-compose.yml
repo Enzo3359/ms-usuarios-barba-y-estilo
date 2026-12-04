@@ -19,7 +19,7 @@ services:
 
   ms-usuarios:
     build: .
-    container_name: ms-usuarios
+    container_name: barbayestilo-ms-usuarios
     depends_on:
       mysql:
         condition: service_healthy

@@ -41,3 +41,12 @@ jwt:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+# Swagger/OpenAPI quedan apagados salvo que se activen a propósito (SWAGGER_ENABLED=true en .env):
+# dejarlos abiertos en un servicio accesible desde afuera le regala a cualquiera el mapa completo
+# de la API para probar endpoints a mano sin pasar por el frontend.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
