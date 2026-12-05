@@ -6,6 +6,7 @@ import com.barbayestilo.usuarios.dto.SolicitudActualizarPerfil;
 import com.barbayestilo.usuarios.dto.SolicitudCrearBarbero;
 import com.barbayestilo.usuarios.service.UsuarioService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,13 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/usuarios")
+@RequiredArgsConstructor
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
-
-    public UsuarioController(UsuarioService usuarioService) {
-        this.usuarioService = usuarioService;
-    }
 
     @GetMapping("/perfil")
     public RespuestaPerfil obtenerMiPerfil(Authentication authentication) {

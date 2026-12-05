@@ -15,6 +15,7 @@ import com.barbayestilo.usuarios.model.Usuario;
 import com.barbayestilo.usuarios.repository.BarberoRepository;
 import com.barbayestilo.usuarios.repository.PropietarioRepository;
 import com.barbayestilo.usuarios.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,24 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final BarberoRepository barberoRepository;
     private final PropietarioRepository propietarioRepository;
     private final PasswordEncoder passwordEncoder;
-
-    public UsuarioService(
-            UsuarioRepository usuarioRepository,
-            BarberoRepository barberoRepository,
-            PropietarioRepository propietarioRepository,
-            PasswordEncoder passwordEncoder
-    ) {
-        this.usuarioRepository = usuarioRepository;
-        this.barberoRepository = barberoRepository;
-        this.propietarioRepository = propietarioRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
 
     public RespuestaPerfil obtenerPerfil(String correo) {
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo)
