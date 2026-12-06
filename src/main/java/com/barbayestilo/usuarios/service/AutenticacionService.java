@@ -57,7 +57,7 @@ public class AutenticacionService {
     // una conexión del pool antes de entrar al REQUIRES_NEW, que pide una segunda — con varios
     // registros @adminbarbayestilo.com a la vez eso puede agotar el pool completo (DoS).
     public RespuestaAutenticacion registrar(SolicitudRegistro request) {
-        String correo = request.correo().trim().toLowerCase();
+        String correo = request.getCorreo().trim().toLowerCase();
 
         if (correo.endsWith("@barbayestilo.cl") || correo.endsWith("@adminbarbayestilo.cl")) {
             throw new CorreoInvalidoException("Los correos institucionales deben terminar en .com, no en .cl.");
@@ -111,16 +111,16 @@ public class AutenticacionService {
 
     private Usuario guardarUsuario(SolicitudRegistro request, String correo, Rol rol) {
         Usuario usuario = Usuario.builder()
-                .nombre(request.nombre())
+                .nombre(request.getNombre())
                 .correo(correo)
-                .contrasenaHash(passwordEncoder.encode(request.contrasena()))
+                .contrasenaHash(passwordEncoder.encode(request.getContrasena()))
                 .rol(rol)
                 .build();
         return usuarioRepository.save(usuario);
     }
 
     public RespuestaAutenticacion iniciarSesion(SolicitudInicioSesion request, String ip) {
-        String correo = request.correo().trim().toLowerCase();
+        String correo = request.getCorreo().trim().toLowerCase();
 
         if (limitadorIntentosLogin.estaBloqueado(correo, ip)) {
             throw new CredencialesInvalidasException("Demasiados intentos fallidos. Intenta de nuevo en unos minutos.");
@@ -128,7 +128,7 @@ public class AutenticacionService {
 
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo).orElse(null);
 
-        if (usuario == null || !passwordEncoder.matches(request.contrasena(), usuario.getContrasenaHash())) {
+        if (usuario == null || !passwordEncoder.matches(request.getContrasena(), usuario.getContrasenaHash())) {
             limitadorIntentosLogin.registrarFallo(correo, ip);
             // Mensaje genérico a propósito: decir "no existe esa cuenta" permitiría a cualquiera
             // comprobar, correo por correo, quién está registrado en el sistema.

@@ -1,6 +1,16 @@
 package com.barbayestilo.usuarios.dto;
 
 import com.barbayestilo.usuarios.model.Rol;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record RespuestaCuentaCreada(String nombre, String correo, Rol rol) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RespuestaCuentaCreada {
+
+    private String nombre;
+    private String correo;
+    private Rol rol;
 }

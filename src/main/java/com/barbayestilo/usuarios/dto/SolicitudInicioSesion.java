@@ -1,12 +1,18 @@
 package com.barbayestilo.usuarios.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record SolicitudInicioSesion(
-        @NotBlank(message = "El correo es obligatorio")
-        String correo,
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class SolicitudInicioSesion {
 
-        @NotBlank(message = "La contraseña es obligatoria")
-        String contrasena
-) {
+    @NotBlank(message = "El correo es obligatorio")
+    private String correo;
+
+    @NotBlank(message = "La contraseña es obligatoria")
+    private String contrasena;
 }

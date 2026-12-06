@@ -31,13 +31,26 @@ public class UsuarioService {
     private final PropietarioRepository propietarioRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public RespuestaPerfil obtenerPerfil(String correo) {
-        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo)
+    private Usuario buscarUsuario(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo)
                 .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+    }
+
+    private Barbero buscarBarbero(String correo) {
+        return barberoRepository.findByUsuario_CorreoIgnoreCase(correo)
+                .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+    }
+
+    private Propietario buscarPropietario(String correo) {
+        return propietarioRepository.findByUsuario_CorreoIgnoreCase(correo)
+                .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+    }
+
+    public RespuestaPerfil obtenerPerfil(String correo) {
+        Usuario usuario = buscarUsuario(correo);
 
         if (usuario.getRol() == Rol.BARBERO) {
-            Barbero barbero = barberoRepository.findByUsuario_CorreoIgnoreCase(correo)
-                    .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+            Barbero barbero = buscarBarbero(correo);
             return new RespuestaPerfil(
                     usuario.getNombre(), usuario.getCorreo(), usuario.getRol(),
                     barbero.getTelefono(), barbero.getEspecialidad(), barbero.getDescripcion(),
@@ -46,8 +59,7 @@ public class UsuarioService {
         }
 
         if (usuario.getRol() == Rol.PROPIETARIO) {
-            Propietario propietario = propietarioRepository.findByUsuario_CorreoIgnoreCase(correo)
-                    .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+            Propietario propietario = buscarPropietario(correo);
             return new RespuestaPerfil(
                     usuario.getNombre(), usuario.getCorreo(), usuario.getRol(),
                     propietario.getTelefono(), null, null, null, propietario.isNotificaciones()
@@ -59,23 +71,20 @@ public class UsuarioService {
 
     @Transactional
     public RespuestaPerfil actualizarPerfil(String correo, SolicitudActualizarPerfil request) {
-        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo)
-                .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
+        Usuario usuario = buscarUsuario(correo);
 
-        usuario.setNombre(request.nombre());
+        usuario.setNombre(request.getNombre());
         usuarioRepository.save(usuario);
 
         if (usuario.getRol() == Rol.BARBERO) {
-            Barbero barbero = barberoRepository.findByUsuario_CorreoIgnoreCase(correo)
-                    .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
-            barbero.setTelefono(request.telefono());
-            barbero.setEspecialidad(request.especialidad());
-            barbero.setDescripcion(request.descripcion());
+            Barbero barbero = buscarBarbero(correo);
+            barbero.setTelefono(request.getTelefono());
+            barbero.setEspecialidad(request.getEspecialidad());
+            barbero.setDescripcion(request.getDescripcion());
             barberoRepository.save(barbero);
         } else if (usuario.getRol() == Rol.PROPIETARIO) {
-            Propietario propietario = propietarioRepository.findByUsuario_CorreoIgnoreCase(correo)
-                    .orElseThrow(() -> new UsuarioNoEncontradoException(correo));
-            propietario.setTelefono(request.telefono());
+            Propietario propietario = buscarPropietario(correo);
+            propietario.setTelefono(request.getTelefono());
             propietarioRepository.save(propietario);
         }
 
@@ -95,7 +104,7 @@ public class UsuarioService {
     // El autoregistro público nunca otorga el rol BARBERO (ver AutenticacionService.determinarRol).
     @Transactional
     public RespuestaCuentaCreada crearBarbero(SolicitudCrearBarbero request) {
-        String correo = request.correo().trim().toLowerCase();
+        String correo = request.getCorreo().trim().toLowerCase();
 
         if (!correo.endsWith("@barbayestilo.com")) {
             throw new CorreoInvalidoException("El correo del barbero debe terminar en @barbayestilo.com");
@@ -105,9 +114,9 @@ public class UsuarioService {
         }
 
         Usuario usuario = Usuario.builder()
-                .nombre(request.nombre())
+                .nombre(request.getNombre())
                 .correo(correo)
-                .contrasenaHash(passwordEncoder.encode(request.contrasena()))
+                .contrasenaHash(passwordEncoder.encode(request.getContrasena()))
                 .rol(Rol.BARBERO)
                 .build();
         usuario = usuarioRepository.save(usuario);
