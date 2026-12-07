@@ -43,6 +43,8 @@ services:
       - default
       - barbayestilo-network
 
+# "external: true" asume que la red ya existe. En una máquina nueva hay que crearla una vez
+# ANTES de este "docker compose up": docker network create barbayestilo-network
 networks:
   barbayestilo-network:
     external: true

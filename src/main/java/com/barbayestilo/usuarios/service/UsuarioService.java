@@ -4,9 +4,11 @@ import com.barbayestilo.usuarios.dto.RespuestaBarberoPublico;
 import com.barbayestilo.usuarios.dto.RespuestaCuentaCreada;
 import com.barbayestilo.usuarios.dto.SolicitudActualizarPerfil;
 import com.barbayestilo.usuarios.dto.RespuestaPerfil;
+import com.barbayestilo.usuarios.dto.SolicitudCambiarContrasena;
 import com.barbayestilo.usuarios.dto.SolicitudCrearBarbero;
 import com.barbayestilo.usuarios.exception.CorreoInvalidoException;
 import com.barbayestilo.usuarios.exception.CorreoYaRegistradoException;
+import com.barbayestilo.usuarios.exception.CredencialesInvalidasException;
 import com.barbayestilo.usuarios.exception.UsuarioNoEncontradoException;
 import com.barbayestilo.usuarios.model.Barbero;
 import com.barbayestilo.usuarios.model.Propietario;
@@ -89,6 +91,18 @@ public class UsuarioService {
         }
 
         return obtenerPerfil(correo);
+    }
+
+    @Transactional
+    public void cambiarContrasena(String correo, SolicitudCambiarContrasena request) {
+        Usuario usuario = buscarUsuario(correo);
+
+        if (!passwordEncoder.matches(request.getContrasenaActual(), usuario.getContrasenaHash())) {
+            throw new CredencialesInvalidasException("La contraseña actual no es correcta.");
+        }
+
+        usuario.setContrasenaHash(passwordEncoder.encode(request.getContrasenaNueva()));
+        usuarioRepository.save(usuario);
     }
 
     public List<RespuestaBarberoPublico> listarBarberos() {

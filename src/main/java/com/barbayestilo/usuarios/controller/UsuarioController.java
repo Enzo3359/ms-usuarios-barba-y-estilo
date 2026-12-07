@@ -3,6 +3,7 @@ package com.barbayestilo.usuarios.controller;
 import com.barbayestilo.usuarios.dto.RespuestaCuentaCreada;
 import com.barbayestilo.usuarios.dto.RespuestaPerfil;
 import com.barbayestilo.usuarios.dto.SolicitudActualizarPerfil;
+import com.barbayestilo.usuarios.dto.SolicitudCambiarContrasena;
 import com.barbayestilo.usuarios.dto.SolicitudCrearBarbero;
 import com.barbayestilo.usuarios.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -32,6 +33,12 @@ public class UsuarioController {
     @PutMapping("/perfil")
     public RespuestaPerfil actualizarMiPerfil(Authentication authentication, @Valid @RequestBody SolicitudActualizarPerfil request) {
         return usuarioService.actualizarPerfil(authentication.getName(), request);
+    }
+
+    @PostMapping("/perfil/contrasena")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiarContrasena(Authentication authentication, @Valid @RequestBody SolicitudCambiarContrasena request) {
+        usuarioService.cambiarContrasena(authentication.getName(), request);
     }
 
     // Solo PROPIETARIO (restringido en SecurityConfig): crea la cuenta real de un barbero nuevo.

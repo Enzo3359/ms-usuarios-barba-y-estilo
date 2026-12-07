@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 public class SolicitudCrearBarbero {
 
     @NotBlank(message = "El nombre es obligatorio")
+    @Size(max = 255, message = "El nombre es demasiado largo")
     private String nombre;
 
     @NotBlank(message = "El correo es obligatorio")

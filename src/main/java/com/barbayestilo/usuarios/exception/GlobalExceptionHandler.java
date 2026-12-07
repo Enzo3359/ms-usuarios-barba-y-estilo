@@ -1,5 +1,6 @@
 package com.barbayestilo.usuarios.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -40,6 +41,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(EnvioCorreoException.class)
     public ResponseEntity<Map<String, String>> manejarEnvioCorreo(EnvioCorreoException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("mensaje", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DemasiadasSolicitudesException.class)
+    public ResponseEntity<Map<String, String>> manejarDemasiadasSolicitudes(DemasiadasSolicitudesException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("mensaje", ex.getMessage()));
+    }
+
+    // Dos registros con el mismo correo a la vez pueden pasar ambos el existsByCorreoIgnoreCase
+    // (verificado antes de insertar) y chocar solo al guardar, contra la restricción UNIQUE de la BD.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> manejarIntegridadDatos(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensaje", "Ese correo ya está registrado."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

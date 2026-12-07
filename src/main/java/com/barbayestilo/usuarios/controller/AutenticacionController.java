@@ -38,8 +38,8 @@ public class AutenticacionController {
     }
 
     @PostMapping("/recuperar-contrasena")
-    public ResponseEntity<Map<String, String>> recuperarContrasena(@Valid @RequestBody SolicitudRecuperarContrasena request) {
-        recuperacionContrasenaService.solicitarRecuperacion(request);
+    public ResponseEntity<Map<String, String>> recuperarContrasena(@Valid @RequestBody SolicitudRecuperarContrasena request, HttpServletRequest http) {
+        recuperacionContrasenaService.solicitarRecuperacion(request, http.getRemoteAddr());
         return ResponseEntity.ok(Map.of("mensaje", "Si el correo existe, te enviamos un enlace para restablecer tu contraseña."));
     }
 
